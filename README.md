@@ -92,17 +92,21 @@ Os arquivos foram carregados via `pandas.read_csv()`, com validação de nulos, 
 
 ## O que encontramos
 
-**8,53% dos pedidos chegaram atrasados** — quase 1 em cada 12.
+> Números calculados com **1 linha por pedido entregue**, de jan/2017 a ago/2018 (96.211 pedidos). Revisados na v2 do dashboard.
 
-**R$ 1,35 milhão em receita** está diretamente ligada a esses pedidos, de um total de R$ 15,82 milhões analisados.
+**8,1% dos pedidos chegaram atrasados** — 1 em cada 12.
 
-**Alagoas lidera o ranking de atrasos com 23%**, seguida por MA, RO, AC e AM. O Norte e Nordeste concentram os piores índices — não por acaso, são as regiões mais distantes dos centros de distribuição.
+**R$ 1,35 milhão em receita** está ligada a esses pedidos, 8,8% de um total de R$ 15,37 milhões analisados.
 
-**Março de 2018 foi o pior mês, com 20,7% de atrasos** — superando inclusive o pico da Black Friday (13,8%). Algo saiu do controle operacionalmente naquele período.
+**Alagoas lidera o ranking de atrasos com 24%, 3x a média**, seguida por MA, PI, CE e SE. O Nordeste concentra os piores índices (14,4% contra 7,5% no Sudeste).
 
-**Quem atrasa na primeira compra, não volta.** A taxa de retorno cai 20% quando o cliente tem um atraso logo no primeiro pedido.
+**Março de 2018 foi o pior mês, com 21,4% de atrasos** — acima até da Black Friday (novembro/2017, 14,3%). Algo saiu do controle operacionalmente naquele período.
 
-**Os pedidos que atrasam são os mais caros.** Ticket médio dos atrasados: R$ 172,71 vs. R$ 158,69 dos no prazo. Os clientes mais valiosos estão sendo os mais prejudicados.
+**Atraso na primeira compra derruba a recompra.** Quem teve atraso no 1º pedido voltou a comprar 2,5% das vezes, contra 3,0% de quem recebeu no prazo: 17% menos.
+
+**Os pedidos que atrasam são os mais caros.** Ticket médio dos atrasados: R$ 172,72 vs. R$ 158,64 dos no prazo (+9%). Os clientes mais valiosos estão sendo os mais prejudicados.
+
+**SP e RJ concentram 49% da receita em pedidos atrasados.** A taxa é menor, mas o volume faz deles o maior impacto financeiro.
 
 **Despacho demora 2,3 dias em média** entre aprovação do pagamento e envio ao transportador. Esse é um gargalo interno e controlável.
 
@@ -110,39 +114,28 @@ Os arquivos foram carregados via `pandas.read_csv()`, com validação de nulos, 
 
 ## Dashboard
 
-Dashboard interativo desenvolvido no **Looker Studio** com duas páginas.
+### Versão 2 — Power BI
 
-🔗 [Acessar o dashboard completo](https://datastudio.google.com/reporting/465991c2-4e21-4e44-8067-efa2f1b99d33)
+![Dashboard v2 - Power BI](images/dashboard_v2.png)
 
----
+Refeito no **Power BI** para responder às perguntas do negócio, e não só exibir gráficos:
+- **Títulos com a conclusão** de cada gráfico (ex.: "Nordeste lidera: AL atrasa 3x a média")
+- **Uma cor de destaque** (laranja) só nos pontos críticos; o resto fica em cinza
+- **KPIs com contexto**: cada número vem com a comparação que dá sentido a ele
+- Filtros por **Região** e **Mês**
+- Modelo com tabela calendário e **medidas DAX** (taxa de atraso, receita em risco, ticket, recompra, cores condicionais)
 
-### Página 1 — Visão Geral
+O projeto está na pasta [`powerbi/`](powerbi/) no formato **PBIP** (Power BI Project), compactado em `olist-v2-pbip.zip`. Para abrir:
 
-> KPIs principais, evolução mensal da taxa de atraso, distribuição por estado e impacto na retenção de clientes.
+```bash
+python powerbi/preparar_dados_powerbi.py   # gera powerbi/fato_pedidos.csv
+```
 
-![Dashboard - Visão Geral](images/dashboard_pagina1.png)
+Depois descompacte `powerbi/olist-v2-pbip.zip` dentro de `powerbi/`, abra `olist-v2.pbip` no Power BI Desktop e, se necessário, ajuste o caminho do CSV em *Transformar dados > Configurações da fonte de dados*. As medidas DAX também estão em [`powerbi/medidas-dax.txt`](powerbi/medidas-dax.txt).
 
-**O que essa página mostra:**
-- 4 scorecards com os KPIs principais (receita total, receita em risco, taxa de atraso, dias de despacho)
-- Evolução mensal da taxa de atraso (2017–2018)
-- Taxa de atraso por estado — top 10
-- Taxa de retorno: impacto do atraso na 1ª compra
+### Versão 1 — Looker Studio
 
----
-
-### Página 2 — Impacto Financeiro
-
-> Receita comprometida por estado e comparativo de ticket médio entre pedidos no prazo e atrasados.
-
-![Dashboard - Impacto Financeiro](images/dashboard_pagina2.png)
-
-**O que essa página mostra:**
-- Receita impactada por atrasos — top 10 estados (R$)
-- Ticket médio comparativo: no prazo vs. atrasado
-
----
-
-Filtros interativos por **Estado** e **Mês/Ano** disponíveis em ambas as páginas.
+A primeira versão do dashboard foi feita no Looker Studio: [acessar](https://datastudio.google.com/reporting/465991c2-4e21-4e44-8067-efa2f1b99d33). Na revisão para a v2, corrigi o gráfico de taxa de retorno, que exibia valores fora de escala, e passei a calcular tudo com uma linha por pedido.
 
 ---
 
@@ -152,7 +145,7 @@ O problema de atraso na Olist não é genérico — ele tem endereço, tem époc
 
 As três frentes mais urgentes:
 
-**1. Rever os parceiros logísticos no Norte e Nordeste.** Uma taxa de 23% em Alagoas não é coincidência — é falha estrutural de cobertura regional.
+**1. Rever os parceiros logísticos no Norte e Nordeste.** Uma taxa de 24% em Alagoas, 3x a média, não é coincidência — é falha estrutural de cobertura regional.
 
 **2. Cortar o tempo de despacho interno.** 2,3 dias entre aprovação e envio é muito. Automatizar esse passo reduz atrasos sem depender de transportadora.
 
@@ -160,7 +153,7 @@ As três frentes mais urgentes:
 
 | Prioridade | Ação |
 |---|---|
-| 🔴 Alta | Revisar SLAs com transportadoras em AL, MA e RO |
+| 🔴 Alta | Revisar SLAs com transportadoras em AL, MA e PI |
 | 🔴 Alta | Criar alerta para risco de atraso em primeiras compras |
 | 🟡 Média | Automatizar o processo de despacho pós-aprovação |
 | 🟡 Média | Reforçar capacidade logística em fevereiro/março |
