@@ -1,0 +1,71 @@
+// ===== Tabela calendário (Modelagem > Nova tabela) =====
+dCalendario =
+ADDCOLUMNS (
+    CALENDAR ( DATE ( 2017, 1, 1 ), DATE ( 2018, 8, 31 ) ),
+    "Ano", YEAR ( [Date] ),
+    "MesOrdem", YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+    "Mês", FORMAT ( [Date], "mmm/yy" )
+)
+// Depois: classificar a coluna "Mês" por "MesOrdem" e relacionar
+// dCalendario[Date] (1) -> fato_pedidos[data_compra] (*)
+
+
+// ===== Medidas (criar numa tabela "_Medidas") =====
+Pedidos = COUNTROWS ( fato_pedidos )
+
+Receita = SUM ( fato_pedidos[receita] )
+
+Pedidos Atrasados = SUM ( fato_pedidos[atrasado] )
+
+Taxa de Atraso = DIVIDE ( [Pedidos Atrasados], [Pedidos] )
+
+Receita em Risco = CALCULATE ( [Receita], fato_pedidos[atrasado] = 1 )
+
+% Receita em Risco = DIVIDE ( [Receita em Risco], [Receita] )
+
+Ticket Médio = DIVIDE ( [Receita], [Pedidos] )
+
+Ticket Atrasado = CALCULATE ( [Ticket Médio], fato_pedidos[atrasado] = 1 )
+
+Ticket No Prazo = CALCULATE ( [Ticket Médio], fato_pedidos[atrasado] = 0 )
+
+Dias de Despacho = AVERAGE ( fato_pedidos[dias_despacho] )
+
+Recompra Com Atraso =
+CALCULATE (
+    AVERAGE ( fato_pedidos[cliente_voltou] ),
+    fato_pedidos[primeira_compra] = 1,
+    fato_pedidos[atrasado] = 1
+)
+
+Recompra Sem Atraso =
+CALCULATE (
+    AVERAGE ( fato_pedidos[cliente_voltou] ),
+    fato_pedidos[primeira_compra] = 1,
+    fato_pedidos[atrasado] = 0
+)
+
+Taxa Atraso Média Geral =
+CALCULATE ( [Taxa de Atraso], REMOVEFILTERS ( dCalendario ), REMOVEFILTERS ( fato_pedidos[uf] ) )
+
+
+// ===== Subtítulos dos cartões (cartão novo > Rótulo de referência) =====
+Sub Atraso = "1 em cada " & FORMAT ( DIVIDE ( 1, [Taxa de Atraso] ), "0" ) & " pedidos"
+
+Sub Receita = FORMAT ( [% Receita em Risco], "0,0%" ) & " da receita total"
+
+Sub Ticket =
+"vs R$ " & FORMAT ( [Ticket No Prazo], "#.##0,00" ) & " no prazo (+"
+    & FORMAT ( DIVIDE ( [Ticket Atrasado], [Ticket No Prazo] ) - 1, "0%" ) & ")"
+
+Sub Recompra =
+"vs " & FORMAT ( [Recompra Sem Atraso], "0,0%" ) & " sem atraso ("
+    & FORMAT ( DIVIDE ( [Recompra Com Atraso], [Recompra Sem Atraso] ) - 1, "0%" ) & ")"
+
+
+// ===== Cores de destaque (Formatação condicional > Cor > Valor do campo) =====
+Cor Mês = IF ( [Taxa de Atraso] >= 0.14, "#E8590C", "#C3C8D1" )
+
+Cor UF = IF ( SELECTEDVALUE ( fato_pedidos[regiao] ) = "Nordeste", "#E8590C", "#C3C8D1" )
+
+Cor Receita UF = IF ( SELECTEDVALUE ( fato_pedidos[uf] ) IN { "SP", "RJ" }, "#E8590C", "#C3C8D1" )
